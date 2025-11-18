@@ -153,22 +153,6 @@ DOWNLOAD id=42\nFILESIZE: 123456\n[binary bytes]\n</div>
           g++ client.cpp -o client -lpthread -lmysqlclient\n
           # run client (example)
           ./client 127.0.0.1 8080
-        </div>
-
-        <h3 style="margin-top:12px">Tips</h3>
-        <ul class="features">
-          <li>Use a temporary file + atomic rename when writing uploads to disk.</li>
-          <li>Sanitize user-supplied filenames; store original name separately from on-disk path.</li>
-          <li>Keep per-thread DB connections or a connection pool if scaling.</li>
-          <li>Log metadata changes (uploads/downloads) for auditing.</li>
-        </ul>
-
-        <h3 style="margin-top:12px">Security notes</h3>
-        <ul class="features">
-          <li>Passwords must be stored as salted hashes (bcrypt/argon2 preferred).</li>
-          <li>Use parameterized SQL queries to prevent injection.</li>
-          <li>Consider TLS (TLS over TCP) if transferring over untrusted networks.</li>
-        </ul>
 
         <div style="margin-top:12px">
           <strong class="small">Common headers</strong>
