@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Client–Server File Sharing — Project Summary</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#94a3b8;--accent:#7dd3fc;--glass: rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(180deg,#071025 0%,#07162b 100%);color: #e6eef8;line-height:1.5;padding:28px}
+    .container{max-width:1000px;margin:0 auto}
+    .header{display:flex;align-items:center;gap:18px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#60a5fa);display:flex;align-items:center;justify-content:center;font-weight:700;color:#06283d}
+    h1{margin:0;font-size:24px}
+    p.lead{color:var(--muted);margin:6px 0 20px}
+
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:20px}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    .section-title{font-size:14px;color:var(--accent);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
+
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:var(--glass);color:var(--muted);font-size:13px}
+    ul.features{padding-left:18px;margin:8px 0 0}
+    .code{background:#041022;padding:12px;border-radius:8px;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;color:#cfe8ff;font-size:13px;overflow:auto}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:left;font-size:13px}
+    th{color:var(--muted);font-weight:600}
+    .meta{display:flex;gap:10px;flex-wrap:wrap}
+    .small{font-size:13px;color:var(--muted)}
+    .cmd{background:#021827;padding:10px;border-radius:8px;font-family:ui-monospace,Monaco;font-size:13px}
+
+    /* responsive */
+    @media (max-width:880px){.grid{grid-template-columns:1fr} .header{gap:12px} .logo{width:48px;height:48px}}
+
+    footer{margin-top:22px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* visual architecture box */
+    .arch{display:flex;flex-direction:column;gap:12px}
+    .arch .row{display:flex;align-items:center;gap:8px}
+    .box{padding:10px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.02)}
+    .arrow{font-weight:700;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="logo">FS</div>
+      <div>
+        <h1>Client–Server File Sharing — Project Summary</h1>
+        <p class="lead">A compact, robust C++ TCP file-sharing system with multi-threaded server, MySQL metadata store, and a CLI client supporting sign-up, upload (public/private), search, history and download.</p>
+      </div>
+    </header>
+
+    <main class="grid" style="margin-top:18px">
+      <section class="card">
+        <div class="section-title">Project Idea — Overview</div>
+        <p>The system is a simple client–server file-sharing application implemented in C++ that uses TCP to transfer files reliably. The server accepts multiple clients concurrently (one detached pthread per client). The server enforces file privacy using metadata stored in a MySQL database and stores actual file payloads on disk under an <code>uploads/</code> folder.</p>
+
+        <div style="margin-top:12px">
+          <strong class="small">Highlights</strong>
+          <ul class="features">
+            <li>Multi-threaded TCP server (POSIX sockets + pthreads).</li>
+            <li>Client CLI for signup/login, upload (public/private), search, history, and download.</li>
+            <li>MySQL metadata: users, documents, upload_collection, download_collection.</li>
+            <li>Robust I/O helpers (read_n / send_n / read_line) to handle partial reads/writes.</li>
+            <li>Files stored on disk with unique names (ownerID + timestamp) and path stored in DB.</li>
+          </ul>
+        </div>
+
+        <hr style="margin:16px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)" />
+
+        <div class="section-title">Design & Architecture</div>
+        <div class="arch">
+          <div class="row">
+            <div class="box" style="flex:1">Client (CLI)</div>
+            <div class="arrow">→</div>
+            <div class="box" style="flex:1">Server (multi-threaded)</div>
+            <div class="arrow">→</div>
+            <div class="box" style="width:220px">Uploads/ disk (uploads/)</div>
+          </div>
+
+          <div class="row small" style="margin-top:6px">Each client connection spawns a detached pthread; the thread parses single-line headers and dispatches to handlers (UPLOAD, DOWNLOAD, SEARCH, HISTORY, etc.).</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="section-title">Communication</div>
+          <p class="small">Commands use single-line headers (e.g. <code>UPLOAD</code>, <code>DOWNLOAD</code>, <code>SEARCH</code>). For file transfer, a header such as <code>FILESIZE: &lt;bytes&gt;</code> precedes raw bytes. Reliable helpers <code>read_n</code> and <code>send_n</code> ensure robustness over TCP (partial reads/writes).</p>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="section-title">Concurrency & Safety</div>
+          <p class="small">Server uses one detached pthread per client. Each thread keeps its own DB connection and session id. File uploads are written atomically (write to temporary file then rename) to prevent partial/ corrupted files. Privacy enforced via DB queries (private files only visible to owner).</p>
+        </div>
+
+        <hr style="margin:16px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)" />
+
+        <div class="section-title">Implementation Details</div>
+        <div class="small">
+          <p><strong>Stack:</strong> C++ (POSIX sockets, pthreads), MySQL (libmysqlclient), TCP for file transfer.</p>
+
+          <p><strong>Server components:</strong> acceptor loop (bind/listen/accept), per-client thread routine, DB helpers (<code>username_exists</code>, <code>create_user</code>, <code>login_user</code>), file handlers (upload/download/history/search), and robust I/O helpers (<code>read_n</code>, <code>send_n</code>, <code>read_line</code>).</p>
+
+          <p><strong>Client:</strong> Interactive CLI that composes headers, streams files in chunks, parses single-line responses and handles a <code>FILESIZE</code> header followed by raw bytes for downloads.</p>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="section-title">Database Schema (summary)</div>
+          <div class="code">
+            -- users(id, username, password_hash, created_at)
+            -- documents(id, owner_id, file_path, original_name, privacy_flag, file_type, keywords, created_at)
+            -- upload_collection(user_id, document_id, uploaded_at)
+            -- download_collection(user_id, document_id, downloaded_at)
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="section-title">Key Features / Commands</div>
+          <ul class="features">
+            <li><strong>Signup / Login</strong> — create account and authenticate.</li>
+            <li><strong>UPLOAD</strong> — client sends metadata headers then streams raw bytes; server stores payload on disk and metadata in DB. Option: public/private.</li>
+            <li><strong>SEARCH</strong> — SQL <code>LIKE</code> search on keywords; returns only public files unless requester is owner.</li>
+            <li><strong>HISTORY</strong> — lists a user's uploads with an <code>END</code> marker.</li>
+            <li><strong>DOWNLOAD</strong> — server replies with <code>FILESIZE: n</code> followed by raw bytes.</li>
+          </ul>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="section-title">Example Protocol Snippet</div>
+          <div class="code">
+// Client -> Server
+UPLOAD\nOwner: alice\nPrivacy: public\nFilename: report.pdf\nFilesize: 123456\n\n[binary bytes]\n
+// Server -> Client
+OK Upload-success id=42\n
+// Download
+DOWNLOAD id=42\nFILESIZE: 123456\n[binary bytes]\n</div>
+        </div>
+
+      </section>
+
+      <aside class="card">
+        <div class="section-title">Quick Reference</div>
+        <div style="margin-top:8px" class="meta">
+          <span class="pill">Language: C++</span>
+          <span class="pill">DB: MySQL</span>
+          <span class="pill">Concurrency: pthreads</span>
+          <span class="pill">Transport: TCP</span>
+        </div>
+
+        <h3 style="margin-top:14px">How to run (dev)</h3>
+        <div class="cmd">
+          # build server
+          g++ server.cpp -o server -lpthread -lmysqlclient\n\n          # run server (example)
+          ./server 0.0.0.0 8080\n\n          # build client
+          g++ client.cpp -o client -lpthread -lmysqlclient\n
+          # run client (example)
+          ./client 127.0.0.1 8080
+        </div>
+
+        <h3 style="margin-top:12px">Tips</h3>
+        <ul class="features">
+          <li>Use a temporary file + atomic rename when writing uploads to disk.</li>
+          <li>Sanitize user-supplied filenames; store original name separately from on-disk path.</li>
+          <li>Keep per-thread DB connections or a connection pool if scaling.</li>
+          <li>Log metadata changes (uploads/downloads) for auditing.</li>
+        </ul>
+
+        <h3 style="margin-top:12px">Security notes</h3>
+        <ul class="features">
+          <li>Passwords must be stored as salted hashes (bcrypt/argon2 preferred).</li>
+          <li>Use parameterized SQL queries to prevent injection.</li>
+          <li>Consider TLS (TLS over TCP) if transferring over untrusted networks.</li>
+        </ul>
+
+        <div style="margin-top:12px">
+          <strong class="small">Common headers</strong>
+          <table>
+            <thead><tr><th>Header</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td>UPLOAD</td><td>Begin upload sequence</td></tr>
+              <tr><td>DOWNLOAD</td><td>Request a file by id</td></tr>
+              <tr><td>SEARCH</td><td>Search public files by keywords</td></tr>
+              <tr><td>HISTORY</td><td>List user's uploads</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <div class="small">Made for coursework — C++ & MySQL based TCP file-sharing system · Files stored on disk, metadata in DB · CLI client & multi-threaded server</div>
+    </footer>
+  </div>
+</body>
+</html>
